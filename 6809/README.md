@@ -1,5 +1,5 @@
 <h1>Forth meta-compiler for Z79FORTH target</h1>
-<p>Please find attached the work on developing a meta-compiler that uses zFroth Windows to generate binary code for <b>Z79FORTH</b>.</p>
+<p>Please find attached the work on developing a meta-compiler that uses <b>eForth Windows</b> to generate binary code for <b>Z79FORTH</b>.</p>
 
 <h3>Progress status</h3>
 <ul>
