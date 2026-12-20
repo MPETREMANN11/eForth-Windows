@@ -7,7 +7,6 @@
   <ul>
     <li>Complete debugging of meta.fs and assembler.fs, which relied on definitions inherited from an F83 version written nearly 40 years ago (1986)</li>
     <li>6809 assembler, extended with 6309 instructions, currently undergoing testing (assembler-tests.fs file)</li>
-    <li></li>
   </ul>
   </li>
 </ul>
