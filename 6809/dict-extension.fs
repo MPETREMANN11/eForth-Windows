@@ -20,4 +20,16 @@ forth definitions
     1+ over - >r - r> u<
   ;
 
+\ true and false not defined in eForth Windows
+ 0 constant FALSE
+-1 constant TRUE
+
+
+\ : refill ( -- f )
+\     false ;
+
+\ : -rot ( a b c -- c a b )
+\     rot rot ;
+\
+
 cr ." 6809/dict-extensions loaded "

@@ -3,7 +3,7 @@
 \    Filename:      meta.fs
 \    Date:          18 oct. 2024
 \    Updated:       20 dec 2026
-\    File Version:  2.0
+\    File Version:  2.0.5
 \    MCU:           eFORTH windows
 \    Target:        Z79FORTH board (HD63C09)
 \    Copyright:     Marc PETREMANN
@@ -37,6 +37,19 @@
 \ *********************************************************************
 
 forth definitions
+
+\ ---  compatibilité ESP32forth / eForth Windows  -----------------------
+
+\ parse-name (Forth 2012) absent d'eForth. Dans ESP32forth / eForth,
+\ "bl parse" saute les blancs de tête et s'arrête au premier blanc
+\ (espace, tab, CR, LF) : c'est exactement parse-name.
+: parse-name  ( "name" -- a n )     bl parse  ;
+
+\ count (chaîne comptée -> adresse longueur), absent d'eForth
+: count  ( a -- a+1 n )     dup 1+ swap c@  ;
+
+\ 2swap, absent d'eForth (utilisé aussi par assembler.fs)
+: 2swap  ( a b c d -- c d a b )     rot >r rot r>  ;
 
 vocabulary meta             \ méta-compilateur
 vocabulary assembler        \ assembleur 6809/6309
@@ -205,21 +218,22 @@ variable tshadows   0 tshadows !
     target definitions  create  in-meta     \ create relit le nom
     here  tshadows @ ,  tshadows !
     rot ,
-    dup c,  here swap dup allot move  align
+    dup c,  here swap dup allot cmove  align
   does>
     cell+ @
   ;
 
 \ adresse cible d'un mot, ou 0
 : find-tword  ( a n -- taddr | 0 )
-    tshadows @
-    begin  dup  while
-        >r  2dup r@ 2 cells + count same-name? if
-            2drop r> cell+ @ exit
+    0 tshadows @  { a n result rec }
+    begin  rec  result 0=  and  while
+        a n  rec 2 cells + count  same-name? if
+            rec cell+ @  to result
+        else
+            rec @  to rec
         then
-        r> @
     repeat
-    nip nip
+    result
   ;
 
 : t'  ( "name" -- taddr )
@@ -333,7 +347,7 @@ variable tdirs      0 tdirs !
 : directive  ( xt a n -- )
     align here  tdirs @ ,  tdirs !
     rot ,
-    dup c,  here swap dup allot move  align
+    dup c,  here swap dup allot cmove  align
   ;
 
 : find-dir  ( a n -- xt | 0 )
@@ -435,3 +449,5 @@ variable tpending   0 tpending !    \ ombre du mot t: en cours (cachée)
 : t-variable  ( "name" -- )     2 ram-allot  t-constant  ;
 
 in-forth
+
+cr ." 6809/meta.fs loaded "

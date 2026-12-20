@@ -3,7 +3,7 @@
 \    Filename:      assembler.fs
 \    Date:          08 oct. 2024
 \    Updated:       20 dec 2026
-\    File Version:  2.0
+\    File Version:  2.1.1
 \    MCU:           eFORTH windows
 \    Target:        6809 / 6309 processor (Z79FORTH board)
 \    Copyright:     Marc PETREMANN
@@ -11,7 +11,8 @@
 \    GNU General Public License
 \ *********************************************************************
 \
-\ Interface cible requise (fournie par le méta-compilateur) :
+\ À charger après meta.fs.
+\ Interface cible requise (fournie par meta.fs) :
 \    here-t ( -- taddr )        adresse courante dans l'image cible
 \    c,-t   ( c -- )            dépose un octet dans l'image cible
 \    c!-t   ( c taddr -- )      écrit un octet à une adresse cible
@@ -38,16 +39,22 @@ forth definitions
 
 \ ---  utilitaires hôte  -----------------------------------------------
 
+\ vrai si lo <= n <= hi (bornes incluses, arithmétique signée)
+: between  ( n lo hi -- fl )
+    1+ over - >r - r> u<
+  ;
+
 : 8bit?  ( n -- fl )    -$80  $7F  between ;
 : 5bit?  ( n -- fl )    -$10  $0F  between ;
 
+\ alias de , (hôte) : , est redéfini dans ASSEMBLER comme mode d'indexation.
+\ Défini dans FORTH pour que assembler.fs reste rechargeable.
+: (,)  ( n -- )     ,  ;
+
 \ ***  6809/6309 ASSEMBLER  *********************************************
 
-meta
-assembler definitions
+in-assembler                \ défini dans meta.fs
 
-\ alias de , (hôte) : , est redéfini plus loin comme mode d'indexation
-: (,)  ( n -- )     ,  ;
 
 \ dépôt d'un octet / d'un mot big-endian dans l'image cible
 : tc,  ( n -- )     $FF and c,-t  ;
@@ -385,15 +392,18 @@ $30 inxop leax,     $31 inxop leay,     $32 inxop leas,     $33 inxop leau,
         mode @ 0=
         ?reset abort" OIM/AIM/EIM/TIM: memory operand required"
         @ +mode opcode,
-        \ profondeur de l'adresse sur la pile : 1 ou 2 éléments
-        mode @ $20 =  ikind @ 0= 0=  and  if 2 else 1 then
-        pick tc,                            \ octet immédiat
+        \ dépose l'octet immédiat, situé sous 1 ou 2 éléments d'adresse
+        mode @ $20 =  ikind @ 0= 0=  and  if
+            rot tc,                         ( imm op pb -- op pb )
+        else
+            swap tc,                        ( imm x -- x )
+        then
         mode @ case
             $10 of  tc,      endof
             $20 of  indexed  endof
             $30 of  t,       endof
         endcase
-        drop reset
+        reset
   ;
 
 $41 memimm oim,     $42 memimm aim,     $45 memimm eim,     $4B memimm tim,
@@ -525,4 +535,6 @@ $29 constant VC     $20 constant NVR
 
 reset
 
-forth definitions
+in-forth
+
+cr ." 6809/assembler.fs loaded "

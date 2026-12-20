@@ -13,23 +13,24 @@
 DEFINED? --6809 [if] forget --6809  [then]
 create --6809
 
+\ stop compilation before end of included file
+: [EOF] ( -- )
+    #tib @ >in ! ;
+
 \ extend KERNEL32
 include ..\extensions\Kernel32-definitions.fs
 
-
 \ extend FORTH vocabulary with common words usage
-\ include dict-extensions.fs
+include dict-extension.fs
 
 \ meta instructions
-\ s" meta.fs" included
+include meta.fs
 
 
 \ 6809 assembler
-\ s" assembler.fs" included
+include assembler.fs
 
-
-\ test meta and assembler
-\ s" tests.fs" included
+include z79-conventions.fs
 
 
 \ test meta and assembler

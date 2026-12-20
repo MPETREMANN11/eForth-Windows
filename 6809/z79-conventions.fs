@@ -71,3 +71,5 @@ in-code
 ' z-branch<   is t-branch<
 
 in-meta
+
+cr ." 6809/z79-conventions.fs loaded "
