@@ -3,6 +3,11 @@
 
 <h3>Progress status</h3>
 <ul>
+  <li><b>December 21, 2026</b> 
+    <ul>
+      <li>modifying certain words in meta and assembling</li>
+      <li>writing a file test for meta-compilation: Z79FORTH.ls</li>
+    </ul>
   <li><b>December 20, 2026</b> 
   <ul>
     <li>Complete debugging of meta.fs and assembler.fs, which relied on definitions inherited from an F83 version written nearly 40 years ago (1986)</li>
