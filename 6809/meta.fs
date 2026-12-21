@@ -3,7 +3,7 @@
 \    Filename:      meta.fs
 \    Date:          18 oct. 2024
 \    Updated:       20 dec 2026
-\    File Version:  2.0.5
+\    File Version:  2.0.8
 \    MCU:           eFORTH windows
 \    Target:        Z79FORTH board (HD63C09)
 \    Copyright:     Marc PETREMANN
@@ -51,6 +51,13 @@ forth definitions
 \ 2swap, absent d'eForth (utilisé aussi par assembler.fs)
 : 2swap  ( a b c d -- c d a b )     rot >r rot r>  ;
 
+\ abort" d'eForth est INCONDITIONNEL (pas de drapeau). ?abort" teste un
+\ drapeau ; le "true" ajouté rend le mot correct aussi sur un système où
+\ abort" est conditionnel (ANS, gforth). abort vide la pile de toute façon.
+: ?abort"  ( f "msg" -- )
+    postpone if  postpone true  postpone abort"  postpone then
+  ; immediate
+
 vocabulary meta             \ méta-compilateur
 vocabulary assembler        \ assembleur 6809/6309
 vocabulary target           \ ombres des mots de la cible
@@ -85,7 +92,7 @@ in-meta
 : .h4     ( n -- )      dup 8 rshift .h2  .h2  ;
 
 : target-abort  ( -- )
-    tbuf 0= abort" TARGET not initialized: use new-target"
+    tbuf 0= ?abort" TARGET not initialized: use new-target"
   ;
 
 \ réserve l'image ; les octets non écrits restent à $FF (EEPROM vierge)
@@ -101,7 +108,7 @@ in-meta
 : >host  ( taddr -- haddr )
     target-abort
     dup torigin -  tsize u< 0= if
-        cr ." $" .h4  true abort" : address outside target image"
+        cr ." $" .h4  true ?abort" : address outside target image"
     then
     torigin - tbuf +
   ;
@@ -152,9 +159,16 @@ in-meta
     r> close-file throw
   ;
 
-\ adresse cible courante -> constante de l'hôte (dans META)
-\ utilisable dans le code assembleur :  label: boucle ... boucle bne,
-: label:  ( "name" -- )     here-t constant  ;
+\ adresse cible courante -> constante rangée dans ASSEMBLER (comme dans le
+\ méta-compilateur F83 de Laxen et Perry). ASSEMBLER étant en tête de l'ordre
+\ de recherche entre code et end-code, une étiquette n'y est jamais masquée
+\ par un mot de l'hôte.     label: boucle ... boucle bne,
+\ Les définitions reprennent ensuite dans META.
+: label:  ( "name" -- )
+    here-t
+    also assembler definitions previous  constant
+    also meta definitions previous
+  ;
 
 \ ***  RAM de la cible (hors image)  ************************************
 
@@ -165,7 +179,7 @@ variable tram               \ prochaine adresse RAM libre de la cible
 
 \ ***  conventions de code (définies dans z79-conventions.fs)  **********
 
-: no-hook   true abort" meta: hook not set, load z79-conventions.fs"  ;
+: no-hook   true ?abort" meta: hook not set, load z79-conventions.fs"  ;
 
 defer t-header,     ( a n -- )      \ dépose l'en-tête cible du mot
 defer t-immediate   ( -- )          \ marque le dernier en-tête immédiat
@@ -238,7 +252,7 @@ variable tshadows   0 tshadows !
 
 : t'  ( "name" -- taddr )
     parse-name 2dup find-tword ?dup if  nip nip exit  then
-    cr type  true abort" ? unknown target word"
+    cr type  true ?abort" ? unknown target word"
   ;
 
 \ liste des mots de la cible avec leur adresse
@@ -305,7 +319,7 @@ variable ttail      false ttail !   \ optimisation des appels terminaux
   ;
 
 : ?tpairs  ( n1 n2 -- )
-    <> abort" target: unbalanced control structure"
+    <> ?abort" target: unbalanced control structure"
   ;
 
 \ nombres : préfixes $ (hexa) # (décimal) % (binaire), signe -
@@ -370,7 +384,7 @@ variable tpending   0 tpending !    \ ombre du mot t: en cours (cachée)
 
 : d-;  ( -- )
     t-end  false tcompiling !  t-reveal
-    depth tdepth @ = 0= abort" target: unbalanced control structure"
+    depth tdepth @ = 0= ?abort" target: unbalanced control structure"
   ;
 : d-if      ( -- f 1 )          t-0branch> 1  ;
 : d-then    ( f 1 -- )          1 ?tpairs t-resolve  ;
@@ -410,7 +424,7 @@ variable tpending   0 tpending !    \ ombre du mot t: en cours (cachée)
     2dup find-tword ?dup if  nip nip (t-call)  exit  then
     2dup tnumber?        if  nip nip t-lit,    exit  then
     false tcompiling !
-    cr type  true abort" ? unknown target word"
+    cr type  true ?abort" ? unknown target word"
   ;
 
 : t]  ( -- )
@@ -419,7 +433,7 @@ variable tpending   0 tpending !    \ ombre du mot t: en cours (cachée)
         parse-name dup 0= if
             2drop refill 0= if
                 false tcompiling !
-                true abort" end of input inside t: definition"
+                true ?abort" end of input inside t: definition"
             then
         else
             t-word
@@ -442,8 +456,12 @@ variable tpending   0 tpending !    \ ombre du mot t: en cours (cachée)
 : code      ( "name" -- )   t-define  no-tail  in-code  ;
 : end-code  ( -- )          in-meta  ;
 
-\ n t-constant name     (code qui empile n)
-: t-constant  ( n "name" -- )   t-define  t-lit,  t-exit,  ;
+\ n t-constant name     (code qui empile n ; appel final transformé en saut
+\ si les conventions le permettent : LDX #n  JMP NPUSH sur Z79FORTH)
+: t-constant  ( n "name" -- )
+    t-define  no-tail  t-lit,
+    ttail @ >r  true ttail !  t-end  r> ttail !
+  ;
 
 \ t-variable name       (2 octets réservés en RAM cible)
 : t-variable  ( "name" -- )     2 ram-allot  t-constant  ;

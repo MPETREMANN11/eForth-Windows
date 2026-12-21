@@ -3,7 +3,7 @@
 \    Filename:      assembler.fs
 \    Date:          08 oct. 2024
 \    Updated:       20 dec 2026
-\    File Version:  2.1.1
+\    File Version:  2.1.2
 \    MCU:           eFORTH windows
 \    Target:        6809 / 6309 processor (Z79FORTH board)
 \    Copyright:     Marc PETREMANN
@@ -102,7 +102,7 @@ Y constant IP       U constant SP       S constant RP       X constant WRK
 \ insère le registre X/Y/U/S dans les bits 6-5 du post-octet
 : indexreg  ( rval postbyte -- postbyte )
     swap 1-  dup 0 3 between 0=
-    ?reset abort" index register must be X, Y, U or S (or W)"
+    ?reset ?abort" index register must be X, Y, U or S (or W)"
     5 lshift or
   ;
 
@@ -113,7 +113,7 @@ Y constant IP       U constant SP       S constant RP       X constant WRK
     does>
         over W = if
             nip @  dup 0=
-            ?reset abort" this indexed mode is not available with W"
+            ?reset ?abort" this indexed mode is not available with W"
         else
             cell+ @ indexreg
         then
@@ -151,7 +151,7 @@ $8E $00 xmode W,    \ W,R     (6309)
 : []
     mode @ $20 = if                 \ indexé : postbyte -- postbyte
         dup $9D and $80 =
-        ?reset abort" ,R+ and ,-R cannot be indirect"
+        ?reset ?abort" ,R+ and ,-R cannot be indirect"
         dup $1F and $0F = if
             1+                      \ modes W : $8F->$90 $AF->$B0 ...
         else
@@ -251,7 +251,7 @@ $1038 inhop pshsw,  $1039 inhop pulsw,  $103A inhop pshuw,  $103B inhop puluw,
         (,)
     does>
         mode @ $10 $20 between
-        ?reset abort" immediate operand only"
+        ?reset ?abort" immediate operand only"
         @ opcode, tc, reset
   ;
 
@@ -268,7 +268,7 @@ $113C immop bitmd,  $113D immop ldmd,     \ 6309
     does>
         @ opcode,
         over $10 u< 0=  over $10 u< 0=  or
-        ?reset abort" bad register"
+        ?reset ?abort" bad register"
         swap 4 lshift or tc, reset
   ;
 
@@ -283,7 +283,7 @@ $1034 rrop andr,    $1035 rrop orr,     $1036 rrop eorr,    $1037 rrop cmpr,
     does>
         >r
         over 5 u< 0=  over 5 u< 0=  or
-        ?reset abort" TFM: D, X, Y, U or S only"
+        ?reset ?abort" TFM: D, X, Y, U or S only"
         r> @ opcode,
         swap 4 lshift or tc, reset
   ;
@@ -318,7 +318,7 @@ $113B tfmop tfm0+,      \ TFM r0,r1+
     does>
         mode @ 0= if
             dup cell+ @ 0=
-            ?reset abort" immediate mode not allowed"
+            ?reset ?abort" immediate mode not allowed"
         then
         dup @ +mode opcode,
         mode @ case
@@ -376,7 +376,7 @@ $113B tfmop tfm0+,      \ TFM r0,r1+
         (,)
     does>
         mode @ $20 = 0=
-        ?reset abort" indexed mode required"
+        ?reset ?abort" indexed mode required"
         @ opcode, indexed reset
   ;
 
@@ -390,7 +390,7 @@ $30 inxop leax,     $31 inxop leay,     $32 inxop leas,     $33 inxop leau,
         (,)
     does>
         mode @ 0=
-        ?reset abort" OIM/AIM/EIM/TIM: memory operand required"
+        ?reset ?abort" OIM/AIM/EIM/TIM: memory operand required"
         @ +mode opcode,
         \ dépose l'octet immédiat, situé sous 1 ou 2 éléments d'adresse
         mode @ $20 =  ikind @ 0= 0=  and  if
@@ -416,7 +416,7 @@ $41 memimm oim,     $42 memimm aim,     $45 memimm eim,     $4B memimm tim,
     dup CCR = if  drop 0 exit  then
     dup A   = if  drop 1 exit  then
     dup B   = if  drop 2 exit  then
-    drop true ?reset abort" bit op: register must be CCR, A or B"
+    drop true ?reset ?abort" bit op: register must be CCR, A or B"
   ;
 
 : bitop
@@ -496,11 +496,11 @@ $29 constant VC     $20 constant NVR
 \ ***  structures de contrôle (branchements 8 bits)  ********************
 
 : ?pairs  ( n1 n2 -- )
-    xor ?reset abort" unbalanced conditionals"
+    xor ?reset ?abort" unbalanced conditionals"
   ;
 
 : ?branch8  ( off -- off )
-    dup 8bit? 0= ?reset abort" structured branch out of 8-bit range"
+    dup 8bit? 0= ?reset ?abort" structured branch out of 8-bit range"
   ;
 
 \ cond IF,  ->  branche en avant si la condition est fausse

@@ -30,11 +30,12 @@ include meta.fs
 \ 6809 assembler
 include assembler.fs
 
+
 include z79-conventions.fs
 
 
 \ test meta and assembler
-\ s" Z79FORTH.fs" included
+include Z79FORTH.fs
 
 
 cr ." 6809/main.fs loaded "

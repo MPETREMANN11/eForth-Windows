@@ -15,11 +15,11 @@ in-target
 
 \ * Begin tunable parameters section.
 
-0 value CSSNTVE         \ CSSNTVE	equ	0		Words and HEX numbers are case sensitive if NZ
-1 value SSDFEAT         \ SSDFEAT	equ	1		Set to 1 to enable the symbolic stack dump feat.
+0 constant CSSNTVE         \ CSSNTVE	equ	0		Words and HEX numbers are case sensitive if NZ
+1 constant SSDFEAT         \ SSDFEAT	equ	1		Set to 1 to enable the symbolic stack dump feat.
                         \ RELFEAT	set	1		Set to 1 to enable the reliability feature
 
-0 value RTCFEAT         \ RTCFEAT	equ	0		Cool but the reliability feature must go...
+0 constant RTCFEAT         \ RTCFEAT	equ	0		Cool but the reliability feature must go...
                         \ DEBUG	set	0		Enforce assertions and miscellaneous checks
                         \ HVNMI	equ	1		NMI handler support
                         \ HVNMI2	equ	0		NMI handler support (async input debugging)
@@ -48,11 +48,11 @@ in-target
                         \ CSPOP	EQU	NPOP
 
                         \ * Memory map.
-$0000 value RAMSTRT     \ RAMSTRT	equ	$0000
-$8000 value RAMSIZE     \ RAMSIZE	equ	$8000
-$C000 value IOSTRT      \ IOSTRT	equ	$C000
-$E000 value ROMSTRT     \ ROMSTRT	equ	$E000
-$FFF0 value VECTBL      \ VECTBL	equ	$FFF0
+$0000 constant RAMSTRT     \ RAMSTRT	equ	$0000
+$8000 constant RAMSIZE     \ RAMSIZE	equ	$8000
+$C000 constant IOSTRT      \ IOSTRT	equ	$C000
+$E000 constant ROMSTRT     \ ROMSTRT	equ	$E000
+$FFF0 constant VECTBL      \ VECTBL	equ	$FFF0
 
                         \ * Base address for global variables (direct page addressed).
                         \ VARSPC	equ	$100
@@ -248,3 +248,11 @@ $FFF0 value VECTBL      \ VECTBL	equ	$FFF0
 $0238 value NSTTOP      \ NSTTOP	equ	*		U's value when the data stack is full
                         \ 	rmb	NSTKSZ
 $0338 value NSTBOT      \ NSTBOT	equ	*		U's value when the data stack is empty
+
+
+
+in-meta
+$E000 31 dump-t
+twords
+.target
+
