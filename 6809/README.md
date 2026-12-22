@@ -6,6 +6,7 @@
     <li><b>December 22, 2026</b> 
       <ul>
         <li>adding equ in meta.fs</li>
+        <li>debugging and managing forward references</li>
       </ul>
     </li>
   <li><b>December 21, 2026</b> 
