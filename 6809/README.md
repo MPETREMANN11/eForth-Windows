@@ -3,6 +3,11 @@
 
 <h3>Progress status</h3>
 <ul>
+    <li><b>December 22, 2026</b> 
+      <ul>
+        <li>adding equ in meta.fs</li>
+      </ul>
+    </li>
   <li><b>December 21, 2026</b> 
     <ul>
       <li>modifying certain words in meta and assembling</li>
