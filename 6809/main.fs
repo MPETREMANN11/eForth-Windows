@@ -20,6 +20,8 @@ create --6809
 \ extend KERNEL32
 include ..\extensions\Kernel32-definitions.fs
 
+include dumpTool.fs
+
 \ extend FORTH vocabulary with common words usage
 include dict-extension.fs
 
@@ -33,6 +35,7 @@ include assembler.fs
 
 include z79-conventions.fs
 
+include Z79Fconstants.fs
 
 \ test meta and assembler
 include Z79FORTH.fs

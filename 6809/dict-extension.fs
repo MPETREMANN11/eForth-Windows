@@ -24,6 +24,9 @@ forth definitions
  0 constant FALSE
 -1 constant TRUE
 
+\ Copy the first (top) stack item below the second stack item. 
+: TUCK ( x1 x2 -- x2 x1 x2 ) 
+    SWAP OVER ;
 
 \ : refill ( -- f )
 \     false ;

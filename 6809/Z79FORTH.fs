@@ -1,8 +1,8 @@
 \ *********************************************************************
 \ Z79FORTH meta-compiled kernel - skeleton
 \    Filename:      Z79FORTH.fs
-\    Date:          21 dec 2026
-\    File Version:  0.2
+\    Date:          22 dec 2026
+\    File Version:  0.4
 \    MCU:           eFORTH windows
 \    Target:        Z79FORTH board (HD63C09)
 \    Copyright:     Marc PETREMANN
@@ -14,21 +14,21 @@
 \ RAM de forth.asm (VARSPC, piles...).
 \ *********************************************************************
 
+\ Charger Z79Fconstants.fs avant ce fichier.
+
 in-meta
 
-$2000 $E000 new-target          \ ROMSTRT = $E000, EEPROM 8 Ko
-$0100 ram-org                   \ VARSPC
+$10000 equ' ROMSTRT -  equ' ROMSTRT  new-target    \ EEPROM 8 Ko en $E000-$FFFF
+equ' VARSPC ram-org                                 \ variables globales en RAM
 
-\ ---  constantes (constants.asm)  ---------------------------------------
-$0F00 constant NSTTOP           \ PROVISOIRE : U quand la pile est pleine
-$1000 constant NSTBOT           \ PROVISOIRE : U quand la pile est vide
--3 constant EDSOVF              \ Data stack overflow
--4 constant EDSUDF              \ Data stack underflow
+\ ---  carte RAM (à porter depuis forth.asm)  -----------------------------
+$0F00 equ NSTTOP                \ PROVISOIRE : U quand la pile est pleine
+$1000 equ NSTBOT                \ PROVISOIRE : U quand la pile est vide
 
 \ ---  routines système (hors dictionnaire)  ------------------------------
 in-code
 
-label: SYSTHR8  rts,            \ PROVISOIRE : en attendant les références avant
+forward SYSTHR8                 \ défini plus loin (forth.asm : après THROW)
 
 \ Push X to the data stack (boundary is checked).
 label: NPUSH
@@ -54,6 +54,11 @@ t: NIP    ( x1 x2 -- x2 )       swap drop ;
 t: 2DROP  ( x1 x2 -- )          drop drop ;
 5 t-constant CINQ
 t: TIF    ( x -- x | x x )      if dup then ;
+
+\ ---  gestion des exceptions  ---------------------------------------------
+in-code
+label: SYSTHR8  rts,            \ PROVISOIRE : le vrai SYSTHR8 viendra avec THROW
+in-meta
 
 cr ." --- image ---"
 $E000 here-t over - dump-t

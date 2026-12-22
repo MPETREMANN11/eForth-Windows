@@ -3,7 +3,7 @@
 \    Filename:      assembler.fs
 \    Date:          08 oct. 2024
 \    Updated:       20 dec 2026
-\    File Version:  2.1.2
+\    File Version:  2.2
 \    MCU:           eFORTH windows
 \    Target:        6809 / 6309 processor (Z79FORTH board)
 \    Copyright:     Marc PETREMANN
@@ -81,6 +81,31 @@ variable ikind
 
 \ en cas d'erreur : remettre l'assembleur dans un état propre
 : ?reset  ( fl -- fl )     dup if  reset  then  ;
+
+\ ---  contrôle des opérandes et références en avant (fwd? : meta.fs)  ---
+
+\ adresse 16 bits : refuse par exemple une adresse de l'hôte prise par erreur
+: ?addr  ( n -- n )
+    dup fwd? if  exit  then
+    dup $10000 u< 0= ?reset ?abort" address out of 16-bit range ($0000-$FFFF)"
+  ;
+
+: ?imm8  ( n -- n )
+    dup fwd? ?reset ?abort" forward reference needs a 16-bit operand"
+    dup -$80 $FF between 0= ?reset ?abort" immediate value out of 8-bit range"
+  ;
+
+: ?imm16  ( n -- n )
+    dup fwd? if  exit  then
+    dup -$8000 $FFFF between 0= ?reset ?abort" immediate value out of 16-bit range"
+  ;
+
+: ?nofwd  ( n -- n )
+    dup fwd? ?reset ?abort" forward reference not allowed in direct mode"
+  ;
+
+\ dépose une adresse ou une valeur 16 bits, éventuellement en avant
+: ta,  ( n -- )     dup fwd? if  fwd-abs, exit  then  t,  ;
 
 \ sélection du mode
 : #   ( -- )    $00 mode !  ;
@@ -166,7 +191,8 @@ $8E $00 xmode W,    \ W,R     (6309)
 
 \ relatif PC (l'opcode est déjà déposé : here-t pointe sur le post-octet)
 : pcrel  ( addr postbyte -- )
-    swap  here-t 2 + -  dup 8bit? if
+    over fwd? if  tc, fwd-rel16, exit  then     \ en avant : 16 bits
+    swap ?addr  here-t 2 + -  dup 8bit? if
         swap $FE and tc, tc,        \ 8 bits
     else
         1- swap tc, t,              \ 16 bits
@@ -175,6 +201,7 @@ $8E $00 xmode W,    \ W,R     (6309)
 
 \ déplacement constant sur X/Y/U/S
 : cofset  ( n postbyte -- )
+    over fwd? if  tc, fwd-abs, exit  then       \ en avant : 16 bits
     over 0= if
         $F0 and 4 or tc, drop               \ pas de déplacement
     else
@@ -192,6 +219,7 @@ $8E $00 xmode W,    \ W,R     (6309)
 
 \ déplacement sur W (6309) : uniquement 0 ou 16 bits
 : wofset  ( n postbyte -- )
+    over fwd? if  tc, fwd-abs, exit  then
     over 0= if
         $20 - tc, drop              \ $AF->$8F  $B0->$90
     else
@@ -200,7 +228,7 @@ $8E $00 xmode W,    \ W,R     (6309)
   ;
 
 \ étendu indirect
-: extind  ( addr postbyte -- )      tc, t,  ;
+: extind  ( addr postbyte -- )      tc, ?addr ta,  ;
 
 : indexed  ( operand? postbyte -- )
     ikind @ case
@@ -252,7 +280,7 @@ $1038 inhop pshsw,  $1039 inhop pulsw,  $103A inhop pshuw,  $103B inhop puluw,
     does>
         mode @ $10 $20 between
         ?reset ?abort" immediate operand only"
-        @ opcode, tc, reset
+        @ opcode, ?imm8 tc, reset
   ;
 
   $3C immop cwai,     $34 immop pshs,     $36 immop pshu,     $35 immop puls,
@@ -304,7 +332,7 @@ $113B tfmop tfm0+,      \ TFM r0,r1+
 
 \ opérande immédiat de taille 1 ou 2
 : immed  ( operand pfa -- )
-    cell+ @ 1 = if  tc,  else  t,  then
+    cell+ @ 1 = if  ?imm8 tc,  else  ?imm16 ta,  then
   ;
 
 \ genop  ( comp: immsize opcode -- )   immsize 0 = pas de mode immédiat
@@ -323,9 +351,9 @@ $113B tfmop tfm0+,      \ TFM r0,r1+
         dup @ +mode opcode,
         mode @ case
             $00 of  immed         endof
-            $10 of  drop tc,      endof
-            $20 of  drop indexed  endof
-            $30 of  drop t,       endof
+            $10 of  drop ?nofwd ?addr tc,  endof
+            $20 of  drop indexed           endof
+            $30 of  drop ?addr ta,         endof
         endcase
         reset
   ;
@@ -394,14 +422,14 @@ $30 inxop leax,     $31 inxop leay,     $32 inxop leas,     $33 inxop leau,
         @ +mode opcode,
         \ dépose l'octet immédiat, situé sous 1 ou 2 éléments d'adresse
         mode @ $20 =  ikind @ 0= 0=  and  if
-            rot tc,                         ( imm op pb -- op pb )
+            rot ?imm8 tc,                   ( imm op pb -- op pb )
         else
-            swap tc,                        ( imm x -- x )
+            swap ?imm8 tc,                  ( imm x -- x )
         then
         mode @ case
-            $10 of  tc,      endof
-            $20 of  indexed  endof
-            $30 of  t,       endof
+            $10 of  ?nofwd ?addr tc,  endof
+            $20 of  indexed           endof
+            $30 of  ?addr ta,         endof
         endcase
         reset
   ;
@@ -428,7 +456,7 @@ $41 memimm oim,     $42 memimm aim,     $45 memimm eim,     $4B memimm tim,
         rot 7 and 3 lshift or       ( dbit pb )
         swap 7 and or               ( pb )
         r> r> opcode,               ( pb addr )
-        swap tc, tc, reset
+        swap tc, ?nofwd ?addr tc, reset
   ;
 
 $1130 bitop band,   $1131 bitop biand,  $1132 bitop bor,    $1133 bitop bior,
@@ -441,7 +469,11 @@ $1134 bitop beor,   $1135 bitop bieor,  $1136 bitop ldbt,   $1137 bitop stbt,
     create
         (,)
     does>
-        @  swap here-t 2 + -        ( opc off8 )
+        @  swap                     ( opc addr )
+        dup fwd? if                 \ en avant : forme longue $10 xx
+            swap $10 tc, tc, fwd-rel16, reset exit
+        then
+        ?addr here-t 2 + -          ( opc off8 )
         dup 8bit? if
             swap tc, tc,
         else
@@ -455,7 +487,9 @@ $1134 bitop beor,   $1135 bitop bieor,  $1136 bitop ldbt,   $1137 bitop stbt,
     create
         (,) (,)
     does>
-        >r  here-t 2 + -
+        >r
+        dup fwd? if  r> @ tc, fwd-rel16, reset exit  then  \ en avant : long
+        ?addr here-t 2 + -
         dup 8bit? if
             r> cell+ @ tc, tc,
         else
@@ -469,7 +503,9 @@ $1134 bitop beor,   $1135 bitop bieor,  $1136 bitop ldbt,   $1137 bitop stbt,
     create
         (,)
     does>
-        @ opcode,  here-t 2 + - t,  reset
+        @ opcode,
+        dup fwd? if  fwd-rel16,  else  ?addr here-t 2 + - t,  then
+        reset
   ;
 
 $24 condbr bcc,     $25 condbr bcs,     $27 condbr beq,     $2C condbr bge,
